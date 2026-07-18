@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PTCG Alpha Watcher V1</title>
+  
+  <!-- PWA / iOS App 專用設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PTCG Watcher">
+  <link rel="apple-touch-icon" href="https://img.icons8.com/color/512/pokemon-ball.png">
+
+  <!-- Tailwind CSS & FontAwesome CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #1e293b; }
+    ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+
+  <!-- Navigation -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex justify-between items-center">
+      <div class="flex items-center space-x-3">
+        <div class="bg-red-600 text-white p-2 rounded-lg font-bold text-lg tracking-wider">P</div>
+        <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-red-500 to-amber-500 bg-clip-text text-transparent">PTCG Alpha Watcher</span>
+      </div>
+      <span class="text-xs bg-slate-800 px-3 py-1.5 rounded-full text-slate-400 border border-slate-700">
+        <i class="fa-solid fa-tablet-screen-button mr-1"></i> iPad Native App Mode
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto px-4 mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 space-y-6">
+      <!-- Live Dashboard Stats -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-slate-800/50 border border-slate-800 p-4 rounded-xl">
+          <div class="text-xs text-slate-400">累計銷售利潤</div>
+          <div class="text-xl font-bold text-emerald-400 mt-1" id="dash-profit">$4,218.79</div>
+        </div>
+        <div class="bg-slate-800/50 border border-slate-800 p-4 rounded-xl">
+          <div class="text-xs text-slate-400">營運物流開支</div>
+          <div class="text-xl font-bold text-rose-400 mt-1" id="dash-shipping">$667.30</div>
+        </div>
+        <div class="bg-slate-800/50 border border-slate-800 p-4 rounded-xl">
+          <div class="text-xs text-slate-400">實際純利結餘</div>
+          <div class="text-xl font-bold text-amber-400 mt-1" id="dash-surplus">$3,551.49</div>
+        </div>
+        <div class="bg-slate-800/50 border border-slate-800 p-4 rounded-xl">
+          <div class="text-xs text-slate-400">目前庫存價值</div>
+          <div class="text-xl font-bold text-blue-400 mt-1" id="dash-inventory">$1,628.55</div>
+        </div>
+      </div>
+
+      <!-- High-Potential Watchlist -->
+      <div class="bg-slate-800/30 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="p-5 border-b border-slate-800 flex justify-between items-center">
+          <div>
+            <h2 class="text-lg font-semibold flex items-center">
+              <i class="fa-solid fa-fire text-amber-500 mr-2"></i> 10 大高潛力卡實時追蹤
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">追蹤 Raw 裸卡與 PSA 10 的溢價空間與進貨動向</p>
+          </div>
+          <button onclick="resetWatchlist()" class="text-xs text-slate-400 hover:text-white border border-slate-700 px-3 py-1.5 rounded-lg transition">
+            <i class="fa-solid fa-rotate-right mr-1"></i> 重設數據
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm whitespace-nowrap">
+            <thead class="bg-slate-800/50 text-xs text-slate-400 border-b border-slate-800 uppercase">
+              <tr>
+                <th class="p-4">卡片名稱/編號</th>
+                <th class="p-4">規格</th>
+                <th class="p-4">當前價格</th>
+                <th class="p-4">目標入手價</th>
+                <th class="p-4">預期利潤 (ROI)</th>
+                <th class="p-4 text-center">趨勢</th>
+                <th class="p-4 text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="watchlist-body" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Calculator & Add Form -->
+    <div class="space-y-6">
+      <div class="bg-slate-800/40 border border-slate-800 rounded-2xl p-5">
+        <h3 class="text-md font-semibold mb-4 flex items-center text-amber-400">
+          <i class="fa-solid fa-calculator mr-2"></i> 快速進貨利潤計算器
+        </h3>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1.5">預計購入總成本 ($)</label>
+            <input type="number" id="calc-cost" value="100" oninput="runCalculator()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1.5">預計目標售價 ($)</label>
+            <input type="number" id="calc-sell" value="180" oninput="runCalculator()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm">
+          </div>
+          <div class="grid grid-cols-2 gap-3 pt-2">
+            <div class="bg-slate-900/60 p-3 rounded-lg border border-slate-800">
+              <span class="text-[10px] text-slate-400 block">手續費 (5%)</span>
+              <span class="text-sm font-semibold text-slate-300" id="calc-fee">$5.00</span>
+            </div>
+            <div class="bg-slate-900/60 p-3 rounded-lg border border-slate-800">
+              <span class="text-[10px] text-slate-400 block">淨利潤</span>
+              <span class="text-sm font-semibold text-emerald-400" id="calc-profit">$75.00</span>
+            </div>
+          </div>
+          <div class="bg-slate-900 p-3 rounded-lg border border-slate-800 flex justify-between items-center">
+            <span class="text-xs text-slate-400">回報率 (ROI)</span>
+            <span class="text-lg font-bold text-amber-400" id="calc-roi">75.0%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-800/40 border border-slate-800 rounded-2xl p-5">
+        <h3 class="text-md font-semibold mb-4 flex items-center text-blue-400">
+          <i class="fa-solid fa-plus mr-2"></i> 新增自訂追蹤卡
+        </h3>
+        <form id="add-card-form" class="space-y-3.5">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">卡片名稱</label>
+            <input type="text" id="add-name" required placeholder="例如：忍蛙 SAR (SV6a)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm">
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">規格</label>
+              <select id="add-grade" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-2 text-white text-sm">
+                <option value="Raw">Raw 裸卡</option>
+                <option value="PSA 10">PSA 10</option>
+                <option value="SAR">SAR</option>
+                <option value="AR/SR">AR/SR</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">當前市價 ($)</label>
+              <input type="number" id="add-price" required placeholder="120" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">目標入手價 ($)</label>
+              <input type="number" id="add-target" required placeholder="80" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">行情趨勢</label>
+              <select id="add-trend" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-2 text-white text-sm">
+                <option value="up">📈 上升中</option>
+                <option value="flat">➡️ 平穩</option>
+                <option value="down">📉 下跌中</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 px-4 rounded-lg transition text-sm">加入追蹤名單</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const defaultWatchlist = [
+      { id: 1, name: "忍蛙 SAR (SV6a 090)", type: "SAR", price: 320, target: 240, trend: "up" },
+      { id: 2, name: "噴火龍 SAR (SV3 134)", type: "SAR", price: 470, target: 380, trend: "up" },
+      { id: 3, name: "超夢 Poke Go (086)", type: "PSA 10", price: 660, target: 450, trend: "flat" },
+      { id: 4, name: "Pikachu 068 (SM-P)", type: "PSA 10", price: 2900, target: 2100, trend: "up" },
+      { id: 5, name: "Pikachu 214/sm-p", type: "Raw", price: 970, target: 800, trend: "flat" },
+      { id: 6, name: "Lugia SR (S12)", type: "SR", price: 330, target: 250, trend: "down" },
+      { id: 7, name: "Pikachu MC E-Promo", type: "Raw", price: 250, target: 150, trend: "up" },
+      { id: 8, name: "比卡超 026 dpbp", type: "Raw", price: 905, target: 700, trend: "up" },
+      { id: 9, name: "Gengar Set (4)", type: "Raw / 套組", price: 760, target: 500, trend: "flat" },
+      { id: 10, name: "胡帕 SAR", type: "SAR", price: 120, target: 80, trend: "down" }
+    ];
+
+    let watchlist = [];
+
+    function initApp() {
+      const stored = localStorage.getItem('ptcg_alpha_watchlist');
+      if (stored) { watchlist = JSON.parse(stored); } else { watchlist = [...defaultWatchlist]; saveData(); }
+      renderWatchlist(); runCalculator();
+    }
+
+    function saveData() { localStorage.setItem('ptcg_alpha_watchlist', JSON.stringify(watchlist)); }
+
+    function renderWatchlist() {
+      const tbody = document.getElementById('watchlist-body'); tbody.innerHTML = '';
+      watchlist.forEach(card => {
+        const fee = card.price * 0.05; const estProfit = card.price - card.target - fee; const roi = ((estProfit / card.target) * 100).toFixed(1);
+        let trendHtml = card.trend === 'up' ? `<span class="text-emerald-400 font-medium text-xs bg-emerald-500/10 px-2 py-1 rounded">📈看漲</span>` : card.trend === 'down' ? `<span class="text-rose-400 font-medium text-xs bg-rose-500/10 px-2 py-1 rounded">📉下行</span>` : `<span class="text-slate-400 font-medium text-xs bg-slate-500/10 px-2 py-1 rounded">➡️ 平穩</span>`;
+        const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-800/20 transition';
+        tr.innerHTML = `<td class="p-4 font-medium text-slate-200">${card.name}</td><td><span class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded border border-slate-700">${card.type}</span></td><td class="p-4 font-semibold">$${card.price.toFixed(2)}</td><td class="p-4 font-semibold text-amber-400">$${card.target.toFixed(2)}</td><td class="p-4 text-emerald-400 font-semibold">$${estProfit.toFixed(2)} <span class="text-slate-400 text-xs font-normal">(${roi}%)</span></td><td class="p-4 text-center">${trendHtml}</td><td class="p-4 text-center"><button onclick="deleteCard(${card.id})" class="text-slate-500 hover:text-rose-400 p-1"><i class="fa-solid fa-trash-can"></i></button></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function runCalculator() {
+      const cost = parseFloat(document.getElementById('calc-cost').value) || 0;
+      const sell = parseFloat(document.getElementById('calc-sell').value) || 0;
+      const fee = sell * 0.05; const profit = sell - cost - fee; const roi = cost > 0 ? (profit / cost) * 100 : 0;
+      document.getElementById('calc-fee').innerText = `$${fee.toFixed(2)}`; document.getElementById('calc-profit').innerText = `$${profit.toFixed(2)}`;
+      const roiEl = document.getElementById('calc-roi'); roiEl.innerText = `${roi.toFixed(1)}%`;
+      roiEl.className = profit < 0 ? 'text-lg font-bold text-rose-400' : 'text-lg font-bold text-amber-400';
+    }
+
+    document.getElementById('add-card-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const newCard = { id: Date.now(), name: document.getElementById('add-name').value, type: document.getElementById('add-grade').value, price: parseFloat(document.getElementById('add-price').value) || 0, target: parseFloat(document.getElementById('add-target').value) || 0, trend: document.getElementById('add-trend').value };
+      watchlist.unshift(newCard); saveData(); renderWatchlist(); document.getElementById('add-card-form').reset();
+    });
+
+    function deleteCard(id) { watchlist = watchlist.filter(c => c.id !== id); saveData(); renderWatchlist(); }
+    function resetWatchlist() { if (confirm('確定要重設數據嗎？')) { watchlist = [...defaultWatchlist]; saveData(); renderWatchlist(); } }
+    window.onload = initApp;
+  </script>
+</body>
+</html>
